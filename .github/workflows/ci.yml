@@ -1,0 +1,23 @@
+name: Extension CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compatible-release:
+    uses: deer-flow/deer-flow-devops/.github/workflows/extension-reusable-ci.yml@a8f641c79f142b41c93fc21b9b3a2f937a16c738
+    with:
+      host_ref: 190f2d912265d1595369d2ed2f0c2b8cb3ff035a
+  current-main:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    uses: deer-flow/deer-flow-devops/.github/workflows/extension-reusable-ci.yml@a8f641c79f142b41c93fc21b9b3a2f937a16c738
+    with:
+      host_ref: main
