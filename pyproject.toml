@@ -2,6 +2,8 @@
 name = "deerflow-extension-workspace-search"
 version = "0.1.0"
 description = "Visible conversation full-text search for DeerFlow"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = ["deerflow-extension-api>=0.2.12", "sqlalchemy>=2", "aiosqlite>=0.20"]
 
