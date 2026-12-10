@@ -21,3 +21,47 @@ jobs:
     uses: deer-flow/deer-flow-devops/.github/workflows/extension-reusable-ci.yml@a8f641c79f142b41c93fc21b9b3a2f937a16c738
     with:
       host_ref: main
+
+  postgres-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: extension-test
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          path: extension
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: bytedance/deer-flow
+          ref: 190f2d912265d1595369d2ed2f0c2b8cb3ff035a
+          path: host
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
+        with:
+          version: '0.11.1'
+      - name: Install the host and extension
+        working-directory: host
+        run: |
+          uv sync --project backend --locked --group dev --extra postgres
+          uv build ../extension --wheel --out-dir dist
+          uv pip install --python backend/.venv/bin/python dist/*.whl
+      - name: Verify PostgreSQL workspace indexing
+        working-directory: extension
+        env:
+          TEST_POSTGRES_URI: postgresql://postgres:extension-test@127.0.0.1:${{ job.services.postgres.ports[5432] }}/postgres
+        run: uv run --project ../host/backend --no-sync python -m pytest -q tests/test_workspace_search_gateway.py -k postgres
